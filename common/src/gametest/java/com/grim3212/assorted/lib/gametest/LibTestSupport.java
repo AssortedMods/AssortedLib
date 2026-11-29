@@ -108,6 +108,8 @@ final class LibTestSupport {
                 event.setResult(InteractionResult.SUCCESS);
             }
         });
+        // A later handler with nothing to say, as another mod's is: its PASS must not undo the answer above
+        Services.EVENTS.registerEvent(UseBlockEvent.class, (final UseBlockEvent event) -> event.setResult(InteractionResult.PASS));
         Services.EVENTS.registerEvent(EntityInteractEvent.class, (final EntityInteractEvent event) -> {
             if (isProbe(event.getPlayer().getItemInHand(event.getHand()))) {
                 event.setCanceled(true);
