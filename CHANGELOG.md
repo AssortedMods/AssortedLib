@@ -1,5 +1,10 @@
 # Changelog
 
+## 21.1.0.1
+
+- Fixed a click being handled twice when two Assorted mods both listen for it
+- Matches Assorted Lib 5.0.4 for Minecraft 26.3
+
 ## 21.1.0.0
 
 First release for Minecraft 1.21.1, for NeoForge and Fabric. Releases for 1.21.1 are numbered 21.1.x.y, where 21.1 is the Minecraft version.

@@ -47,7 +47,10 @@ public class UseBlockEvent extends GenericEvent {
      * block's and the item's own use do not run afterwards.
      */
     public void setResult(InteractionResult result) {
-        this.result = result;
+        // Every mod's handler sees the click, so a PASS from one with nothing to say must not undo another's answer
+        if (result != InteractionResult.PASS) {
+            this.result = result;
+        }
     }
 
     /**
