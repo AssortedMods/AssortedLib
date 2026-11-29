@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.4
+
+- Fixed a click being handled twice when two Assorted mods both listen for it
+
 ## 5.0.3
 
 - Fixed the creative inventory search not working when a mod with item descriptions is installed
