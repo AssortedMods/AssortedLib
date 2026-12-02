@@ -1,5 +1,6 @@
 package com.grim3212.assorted.lib.gametest;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.grim3212.assorted.lib.migration.AdvancementIcons;
 import com.grim3212.assorted.lib.migration.MovedIds;
@@ -64,6 +65,7 @@ final class MovedIdsTests {
         out.accept("moved_ids_advancement_icon_is_the_first_installed", MovedIdsTests::advancementIconIsTheFirstInstalled);
         out.accept("moved_ids_recipe_book_carries_over", MovedIdsTests::recipeBookCarriesOver);
         out.accept("moved_ids_advancement_progress_carries_over", MovedIdsTests::advancementProgressCarriesOver);
+        out.accept("moved_ids_other_advancement_keys_are_left_alone", MovedIdsTests::otherAdvancementKeysAreLeftAlone);
         out.accept("moved_ids_chunk_structures_carry_over", MovedIdsTests::chunkStructuresCarryOver);
         out.accept("moved_ids_loot_table_carries_over", MovedIdsTests::lootTableCarriesOver);
         out.accept("moved_ids_enchantments_carry_over", MovedIdsTests::enchantmentsCarryOver);
@@ -105,6 +107,14 @@ final class MovedIdsTests {
         PlayerAdvancements advancements = new PlayerAdvancements(server.getFixerUpper(), server.getPlayerList(), server.getAdvancements(), saved, player);
         helper.assertTrue(advancements.getOrStartProgress(server.getAdvancements().get(STORY_ROOT)).isDone(),
                 "progress saved under the old id and criterion did not carry over to " + STORY_ROOT);
+        helper.succeed();
+    }
+
+    /** A bare key parses as a vanilla id, as "DataVersion" does once Iris loosens what an id may be. */
+    private static void otherAdvancementKeysAreLeftAlone(GameTestHelper helper) {
+        JsonElement saved = JsonParser.parseString("{\"dataversion\": 1}");
+        JsonElement moved = MovedIds.advancements(saved, id -> false);
+        helper.assertTrue(moved.getAsJsonObject().has("dataversion"), "a key no mod moved was rewritten: " + moved);
         helper.succeed();
     }
 

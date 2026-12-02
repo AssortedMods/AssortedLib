@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.1
+
+- Fixed advancements not saving, or players getting kicked with Invalid player data, when Iris is installed
+
 ## 4.3.0
 
 - `IPlatformHelper#registerFlammable` lets fire spread to and burn away a mod's block, with the
