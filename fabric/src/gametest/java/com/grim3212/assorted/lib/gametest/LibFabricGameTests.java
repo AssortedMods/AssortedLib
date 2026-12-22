@@ -24,5 +24,7 @@ public class LibFabricGameTests implements ModInitializer {
         // Fabric-only: its test instance json lives in this source set, not the shared one.
         FabricFluidTests.register((name, function) ->
                 Registry.register(BuiltInRegistries.TEST_FUNCTION, Identifier.fromNamespaceAndPath(LibConstants.MOD_ID, name), function));
+        FabricMixinCompatTests.register((name, function) ->
+                Registry.register(BuiltInRegistries.TEST_FUNCTION, Identifier.fromNamespaceAndPath(LibConstants.MOD_ID, name), function));
     }
 }
