@@ -2,6 +2,8 @@ package com.grim3212.assorted.lib.mixin.world.entity.vehicle;
 
 import com.grim3212.assorted.lib.core.block.IBlockExtraProperties;
 import com.grim3212.assorted.lib.mixin.entity.EntityAccessor;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -14,7 +16,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * Feeds the position dependent {@link IBlockExtraProperties} friction into
@@ -58,19 +59,22 @@ public abstract class BoatWorldlyBlockMixin extends Entity {
         return current;
     }
 
-    /** The friction is summed straight off the call, so the call itself is what gets replaced. */
-    @Redirect(
+    /**
+     * The friction is summed straight off the call, so the call itself is what gets wrapped. Wrapped
+     * rather than redirected, so another mod changing the same call does not clash with this.
+     */
+    @WrapOperation(
             method = "getGroundFriction",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/level/block/Block;getFriction()F"
             )
     )
-    private float assortedlib_injectGetFrictionAdaptorForBlock(final Block block) {
+    private float assortedlib_injectGetFrictionAdaptorForBlock(final Block block, final Operation<Float> original) {
         if ((Object) this instanceof EntityAccessor entityAccessor && block instanceof IBlockExtraProperties extraProperties) {
             return extraProperties.getFriction(this.workingState, entityAccessor.getLevel(), this.workingPos, this);
         }
 
-        return block.getFriction();
+        return original.call(block);
     }
 }

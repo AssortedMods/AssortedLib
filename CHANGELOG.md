@@ -1,5 +1,10 @@
 # Changelog
 
+## 21.1.0.2
+
+- Fixed the game not starting on Fabric beside a mod that also changes how slippery the ground is, such as
+  Spider Overhaul
+
 ## 21.1.0.1
 
 - Fixed a click being handled twice when two Assorted mods both listen for it
