@@ -4,6 +4,8 @@ import com.grim3212.assorted.lib.core.block.IBlockExtraProperties;
 import com.grim3212.assorted.lib.core.block.IBlockSoundType;
 import com.grim3212.assorted.lib.core.block.effects.IBlockLandingEffects;
 import com.grim3212.assorted.lib.mixin.entity.EntityAccessor;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -28,14 +30,15 @@ public abstract class LivingEntityWorldlyBlockMixin extends Entity {
     }
 
     // The ground friction of a walk on land; travel reads Block#getFriction() once, for the block
-    // below that affects movement.
-    @Redirect(
+    // below that affects movement. The call is wrapped rather than redirected: only one mod can
+    // redirect a call, and a second mod that needs its own redirect here stops the game loading.
+    @WrapOperation(
             method = "travel",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getFriction()F")
     )
-    private float assortedlib_rewriteFrictionValueForWorldlyBlocks(Block block) {
+    private float assortedlib_rewriteFrictionValueForWorldlyBlocks(Block block, Operation<Float> original) {
         if (!(this instanceof EntityAccessor entityAccessor))
-            return block.getFriction();
+            return original.call(block);
 
         final BlockPos pos = this.getBlockPosBelowThatAffectsMyMovement();
         final BlockState blockState = entityAccessor.getLevel().getBlockState(pos);
@@ -43,9 +46,8 @@ public abstract class LivingEntityWorldlyBlockMixin extends Entity {
             return extraProperties.getFriction(blockState, entityAccessor.getLevel(), pos, this);
         }
 
-        return block.getFriction();
+        return original.call(block);
     }
-
 
     @SuppressWarnings("InvalidInjectorMethodSignature")
     @ModifyVariable(

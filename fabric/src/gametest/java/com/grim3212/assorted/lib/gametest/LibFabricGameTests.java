@@ -30,6 +30,7 @@ public class LibFabricGameTests implements ModInitializer {
         List<TestFunction> tests = new ArrayList<>(TestFunctions.of(LibConstants.MOD_ID, LibGameTests::forEach, LibFabricGameTests.class::getResourceAsStream));
         // Fabric-only: its test instance json lives in this source set, not the shared one.
         tests.addAll(TestFunctions.of(LibConstants.MOD_ID, FabricFluidTests::register, LibFabricGameTests.class::getResourceAsStream));
+        tests.addAll(TestFunctions.of(LibConstants.MOD_ID, FabricMixinCompatTests::register, LibFabricGameTests.class::getResourceAsStream));
         return tests;
     }
 }
