@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.5
+
+- Fixed the game not starting on Fabric beside a mod that also changes how slippery the ground is
+
 ## 5.0.4
 
 - Fixed a click being handled twice when two Assorted mods both listen for it

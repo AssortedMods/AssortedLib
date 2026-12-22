@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "assortedlib:fabric_friction_shares_the_call_with_another_mods_redirect",
+  "structure": "assortedlib:test_box",
+  "max_ticks": 40,
+  "setup_ticks": 0,
+  "required": true
+}

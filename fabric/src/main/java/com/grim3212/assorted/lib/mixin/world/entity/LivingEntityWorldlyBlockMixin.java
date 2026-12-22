@@ -4,6 +4,8 @@ import com.grim3212.assorted.lib.core.block.IBlockExtraProperties;
 import com.grim3212.assorted.lib.core.block.IBlockSoundType;
 import com.grim3212.assorted.lib.core.block.effects.IBlockLandingEffects;
 import com.grim3212.assorted.lib.mixin.entity.EntityAccessor;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -18,7 +20,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
@@ -32,15 +33,17 @@ public abstract class LivingEntityWorldlyBlockMixin extends Entity {
     // 26.2 split LivingEntity.travel into travelInFluid / travelFallFlying / travelInAir, and the
     // ground friction is no longer stored straight out of Block.getFriction() - it is fed into
     // computeModifiedFriction(F, F) with the FRICTION_MODIFIER attribute, so there is no local to
-    // modify at that point any more. Redirecting the getFriction() call keeps the attribute pass
-    // and matches what the old INVOKE_ASSIGN capture did.
-    @Redirect(
+    // modify at that point any more. Wrapping the getFriction() call keeps the attribute pass
+    // and matches what the old INVOKE_ASSIGN capture did. It is wrapped rather than redirected: only
+    // one mod can redirect a call, and a second mod that needs its own redirect here stops the game
+    // loading.
+    @WrapOperation(
             method = "travelInAir",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getFriction()F")
     )
-    private float assortedlib_rewriteFrictionValueForWorldlyBlocks(Block block) {
+    private float assortedlib_rewriteFrictionValueForWorldlyBlocks(Block block, Operation<Float> original) {
         if (!(this instanceof EntityAccessor entityAccessor))
-            return block.getFriction();
+            return original.call(block);
 
         final BlockPos pos = this.getBlockPosBelowThatAffectsMyMovement();
         final BlockState blockState = entityAccessor.getLevel().getBlockState(pos);
@@ -48,9 +51,8 @@ public abstract class LivingEntityWorldlyBlockMixin extends Entity {
             return extraProperties.getFriction(blockState, entityAccessor.getLevel(), pos, this);
         }
 
-        return block.getFriction();
+        return original.call(block);
     }
-
 
     @SuppressWarnings("InvalidInjectorMethodSignature")
     @ModifyVariable(

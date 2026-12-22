@@ -17,6 +17,9 @@
       "com.grim3212.assorted.lib.gametest.LibClientGameTests"
     ]
   },
+  "mixins": [
+    "${mod_id}_gametest.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.19",
     "${mod_id}": "*"
