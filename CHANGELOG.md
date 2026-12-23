@@ -1,5 +1,11 @@
 # Changelog
 
+## 21.1.0.3
+
+- Fixed players being thrown back out of the world on joining when another mod's recipe has an ingredient that
+  cannot be written out, as seen with Forgified Fabric API installed. The manual shows no tag note for such an
+  ingredient
+
 ## 21.1.0.2
 
 - Fixed the game not starting on Fabric beside a mod that also changes how slippery the ground is, such as

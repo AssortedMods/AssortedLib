@@ -10,14 +10,18 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * The manual's tag notes on a dedicated server. 1.21.1 sends recipe ingredients to clients as plain item
@@ -31,6 +35,7 @@ final class ManualTagSyncTests {
 
     static void register(BiConsumer<String, Consumer<GameTestHelper>> out) {
         out.accept("manual_tags_reach_a_client_of_a_dedicated_server", ManualTagSyncTests::tagsReachAClientOfADedicatedServer);
+        out.accept("manual_tags_survive_an_ingredient_that_cannot_be_written", ManualTagSyncTests::tagsSurviveAnIngredientThatCannotBeWritten);
     }
 
     private static void tagsReachAClientOfADedicatedServer(GameTestHelper helper) {
@@ -57,5 +62,37 @@ final class ManualTagSyncTests {
             ManualIngredientTags.clear();
         }
         helper.succeed();
+    }
+
+    /**
+     * Another mod's ingredient can throw when written as json, which is how the tags are read. That is
+     * read for every recipe as a player joins, so a throw there kept the player out of the world.
+     */
+    private static void tagsSurviveAnIngredientThatCannotBeWritten(GameTestHelper helper) {
+        Ingredient unwritable = unwritable();
+        helper.assertTrue(ManualSlot.of(unwritable).tags().isEmpty(), "an ingredient that cannot be written named tags");
+        helper.succeed();
+    }
+
+    /**
+     * An ingredient holding a value that is neither of the two its codec knows, so writing it throws.
+     * Only NeoForge opens the value type and the factory, so both are reached by reflection.
+     */
+    private static Ingredient unwritable() {
+        try {
+            Class<?> valueType = Class.forName(Ingredient.class.getName() + "$Value");
+            List<ItemStack> items = List.of(new ItemStack(Items.STICK));
+            Object value = Proxy.newProxyInstance(valueType.getClassLoader(), new Class<?>[]{valueType}, (proxy, method, args) -> switch (method.getName()) {
+                case "getItems" -> items;
+                case "hashCode" -> System.identityHashCode(proxy);
+                case "equals" -> proxy == args[0];
+                default -> "an unwritable value";
+            });
+            Method fromValues = Ingredient.class.getDeclaredMethod("fromValues", Stream.class);
+            fromValues.setAccessible(true);
+            return (Ingredient) fromValues.invoke(null, Stream.of(value));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("could not build an ingredient that cannot be written", e);
+        }
     }
 }

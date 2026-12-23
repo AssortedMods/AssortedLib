@@ -2,6 +2,7 @@ package com.grim3212.assorted.lib.manual;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.grim3212.assorted.lib.LibConstants;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -34,6 +35,9 @@ public final class ManualSlot {
     private final Ingredient ingredient;
     private final boolean anyFuel;
     private final int count;
+
+    /** So a pack with many such ingredients logs one stack trace, not one per ingredient per join. */
+    private static volatile boolean warnedUnwritable;
 
     private List<TagKey<Item>> tags;
     private List<ItemStack> fuels;
@@ -138,7 +142,19 @@ public final class ManualSlot {
      */
     private static List<TagKey<Item>> collectTags(Ingredient ingredient) {
         List<TagKey<Item>> out = new ArrayList<>();
-        Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).result().ifPresent(json -> collectTags(json, out));
+        try {
+            Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).result().ifPresent(json -> collectTags(json, out));
+        } catch (RuntimeException e) {
+            // Another mod's ingredient that cannot be written as json, such as a custom one whose type
+            // was never registered. The game itself never writes a live ingredient that way, so nothing
+            // else notices; here it only costs that slot its tag note. This runs for every recipe as a
+            // player joins, so it must not throw: that would refuse the player the world.
+            if (!warnedUnwritable) {
+                warnedUnwritable = true;
+                LibConstants.LOG.warn("An ingredient could not be written as json, so the manual shows no tags for it. Further ones are not logged.", e);
+            }
+            return List.of();
+        }
         return List.copyOf(out);
     }
 
