@@ -64,20 +64,14 @@ final class ManualTagSyncTests {
         helper.succeed();
     }
 
-    /**
-     * Another mod's ingredient can throw when written as json, which is how the tags are read. That is
-     * read for every recipe as a player joins, so a throw there kept the player out of the world.
-     */
+    /** Reading tags runs for every recipe as a player joins, so an ingredient that throws must not stop it. */
     private static void tagsSurviveAnIngredientThatCannotBeWritten(GameTestHelper helper) {
         Ingredient unwritable = unwritable();
         helper.assertTrue(ManualSlot.of(unwritable).tags().isEmpty(), "an ingredient that cannot be written named tags");
         helper.succeed();
     }
 
-    /**
-     * An ingredient holding a value that is neither of the two its codec knows, so writing it throws.
-     * Only NeoForge opens the value type and the factory, so both are reached by reflection.
-     */
+    /** An ingredient its codec throws on. By reflection, as only NeoForge opens the value type. */
     private static Ingredient unwritable() {
         try {
             Class<?> valueType = Class.forName(Ingredient.class.getName() + "$Value");

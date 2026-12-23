@@ -36,7 +36,7 @@ public final class ManualSlot {
     private final boolean anyFuel;
     private final int count;
 
-    /** So a pack with many such ingredients logs one stack trace, not one per ingredient per join. */
+    /** The warning below is logged once, not per ingredient per join. */
     private static volatile boolean warnedUnwritable;
 
     private List<TagKey<Item>> tags;
@@ -145,13 +145,11 @@ public final class ManualSlot {
         try {
             Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).result().ifPresent(json -> collectTags(json, out));
         } catch (RuntimeException e) {
-            // Another mod's ingredient that cannot be written as json, such as a custom one whose type
-            // was never registered. The game itself never writes a live ingredient that way, so nothing
-            // else notices; here it only costs that slot its tag note. This runs for every recipe as a
-            // player joins, so it must not throw: that would refuse the player the world.
+            // Another mod's ingredient may not write as json. This runs for every recipe as a player
+            // joins, so it must not throw.
             if (!warnedUnwritable) {
                 warnedUnwritable = true;
-                LibConstants.LOG.warn("An ingredient could not be written as json, so the manual shows no tags for it. Further ones are not logged.", e);
+                LibConstants.LOG.warn("Could not read an ingredient's tags for the manual. Logged once.", e);
             }
             return List.of();
         }
