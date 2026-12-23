@@ -84,7 +84,6 @@ public final class ManualIngredientTags {
     public static Map<List<ResourceLocation>, List<TagKey<Item>>> table(Collection<RecipeHolder<?>> recipes) {
         Map<List<ResourceLocation>, Set<TagKey<Item>>> table = new HashMap<>();
         Set<ResourceLocation> unreadable = new TreeSet<>();
-        RuntimeException firstFailure = null;
         for (RecipeHolder<?> holder : recipes) {
             for (Ingredient ingredient : holder.value().getIngredients()) {
                 if (ingredient.isEmpty()) {
@@ -98,13 +97,12 @@ public final class ManualIngredientTags {
                 } catch (RuntimeException e) {
                     // This runs as a player joins, so another mod's ingredient must not stop it.
                     unreadable.add(holder.id());
-                    firstFailure = firstFailure == null ? e : firstFailure;
                 }
             }
         }
         if (!unreadable.isEmpty() && !warnedUnreadable) {
             warnedUnreadable = true;
-            LibConstants.LOG.warn("Could not read ingredient tags for the manual from {} recipe(s): {}", unreadable.size(), unreadable, firstFailure);
+            LibConstants.LOG.warn("Could not read ingredient tags for the manual from {} recipe(s): {}", unreadable.size(), unreadable);
         }
         Map<List<ResourceLocation>, List<TagKey<Item>>> out = new HashMap<>();
         table.forEach((key, tags) -> out.put(key, List.copyOf(tags)));
