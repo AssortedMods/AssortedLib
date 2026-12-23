@@ -1,5 +1,10 @@
 # Changelog
 
+## 21.1.0.3
+
+- Fixed players being kicked on joining when another mod's ingredient cannot be read, as seen with Forgified
+  Fabric API
+
 ## 21.1.0.2
 
 - Fixed the game not starting on Fabric beside a mod that also changes how slippery the ground is, such as

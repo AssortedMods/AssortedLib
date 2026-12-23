@@ -17,6 +17,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +39,9 @@ public final class ManualIngredientTags {
 
     /** What the server last sent; replaced whole, read from the render thread. */
     private static volatile Map<List<ResourceLocation>, List<TagKey<Item>>> synced = Map.of();
+
+    /** The unreadable recipes are logged once, not on every join. */
+    private static volatile boolean warnedUnreadable;
 
     private ManualIngredientTags() {
     }
@@ -74,17 +78,31 @@ public final class ManualIngredientTags {
 
     /** Every recipe ingredient written with a tag, by the items it holds: what {@link #sendTo} sends. */
     public static Map<List<ResourceLocation>, List<TagKey<Item>>> table(MinecraftServer server) {
+        return table(server.getRecipeManager().getRecipes());
+    }
+
+    public static Map<List<ResourceLocation>, List<TagKey<Item>>> table(Collection<RecipeHolder<?>> recipes) {
         Map<List<ResourceLocation>, Set<TagKey<Item>>> table = new HashMap<>();
-        for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
+        Set<ResourceLocation> unreadable = new TreeSet<>();
+        for (RecipeHolder<?> holder : recipes) {
             for (Ingredient ingredient : holder.value().getIngredients()) {
                 if (ingredient.isEmpty()) {
                     continue;
                 }
-                List<TagKey<Item>> tags = ManualSlot.tagsWrittenIn(ingredient);
-                if (!tags.isEmpty()) {
-                    table.computeIfAbsent(key(ingredient.getItems()), key -> new LinkedHashSet<>()).addAll(tags);
+                try {
+                    List<TagKey<Item>> tags = ManualSlot.tagsWrittenIn(ingredient);
+                    if (!tags.isEmpty()) {
+                        table.computeIfAbsent(key(ingredient.getItems()), key -> new LinkedHashSet<>()).addAll(tags);
+                    }
+                } catch (RuntimeException e) {
+                    // This runs as a player joins, so another mod's ingredient must not stop it.
+                    unreadable.add(holder.id());
                 }
             }
+        }
+        if (!unreadable.isEmpty() && !warnedUnreadable) {
+            warnedUnreadable = true;
+            LibConstants.LOG.warn("Could not read ingredient tags for the manual from {} recipe(s): {}", unreadable.size(), unreadable);
         }
         Map<List<ResourceLocation>, List<TagKey<Item>>> out = new HashMap<>();
         table.forEach((key, tags) -> out.put(key, List.copyOf(tags)));

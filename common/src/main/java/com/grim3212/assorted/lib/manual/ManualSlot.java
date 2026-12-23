@@ -99,7 +99,7 @@ public final class ManualSlot {
      */
     public List<TagKey<Item>> tags() {
         if (this.tags == null) {
-            this.tags = this.anyFuel || this.ingredient.isEmpty() ? List.of() : collectTags(this.ingredient);
+            this.tags = this.anyFuel || this.ingredient.isEmpty() ? List.of() : tagsOrNone(this.ingredient);
         }
         if (this.tags.isEmpty() && !this.anyFuel && !this.ingredient.isEmpty()) {
             return ManualIngredientTags.lookup(this.ingredient.getItems());
@@ -107,9 +107,21 @@ public final class ManualSlot {
         return this.tags;
     }
 
-    /** The tags an ingredient was written with, for the server to send; see {@link ManualIngredientTags}. */
+    /**
+     * The tags an ingredient was written with, for the server to send; see {@link ManualIngredientTags}.
+     * Throws for another mod's ingredient that cannot be written as json.
+     */
     static List<TagKey<Item>> tagsWrittenIn(Ingredient ingredient) {
         return collectTags(ingredient);
+    }
+
+    /** No tags for an ingredient that cannot be written; the server's table names its recipe in the log. */
+    private static List<TagKey<Item>> tagsOrNone(Ingredient ingredient) {
+        try {
+            return collectTags(ingredient);
+        } catch (RuntimeException e) {
+            return List.of();
+        }
     }
 
     /** Whether the slot takes any one of several things, which is what the book marks in gold. */
