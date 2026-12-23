@@ -2,7 +2,6 @@ package com.grim3212.assorted.lib.manual;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.grim3212.assorted.lib.LibConstants;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -35,9 +34,6 @@ public final class ManualSlot {
     private final Ingredient ingredient;
     private final boolean anyFuel;
     private final int count;
-
-    /** The warning below is logged once, not per ingredient per join. */
-    private static volatile boolean warnedUnwritable;
 
     private List<TagKey<Item>> tags;
     private List<ItemStack> fuels;
@@ -103,7 +99,7 @@ public final class ManualSlot {
      */
     public List<TagKey<Item>> tags() {
         if (this.tags == null) {
-            this.tags = this.anyFuel || this.ingredient.isEmpty() ? List.of() : collectTags(this.ingredient);
+            this.tags = this.anyFuel || this.ingredient.isEmpty() ? List.of() : tagsOrNone(this.ingredient);
         }
         if (this.tags.isEmpty() && !this.anyFuel && !this.ingredient.isEmpty()) {
             return ManualIngredientTags.lookup(this.ingredient.getItems());
@@ -111,9 +107,21 @@ public final class ManualSlot {
         return this.tags;
     }
 
-    /** The tags an ingredient was written with, for the server to send; see {@link ManualIngredientTags}. */
+    /**
+     * The tags an ingredient was written with, for the server to send; see {@link ManualIngredientTags}.
+     * Throws for another mod's ingredient that cannot be written as json.
+     */
     static List<TagKey<Item>> tagsWrittenIn(Ingredient ingredient) {
         return collectTags(ingredient);
+    }
+
+    /** No tags for an ingredient that cannot be written; the server's table names its recipe in the log. */
+    private static List<TagKey<Item>> tagsOrNone(Ingredient ingredient) {
+        try {
+            return collectTags(ingredient);
+        } catch (RuntimeException e) {
+            return List.of();
+        }
     }
 
     /** Whether the slot takes any one of several things, which is what the book marks in gold. */
@@ -142,17 +150,7 @@ public final class ManualSlot {
      */
     private static List<TagKey<Item>> collectTags(Ingredient ingredient) {
         List<TagKey<Item>> out = new ArrayList<>();
-        try {
-            Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).result().ifPresent(json -> collectTags(json, out));
-        } catch (RuntimeException e) {
-            // Another mod's ingredient may not write as json. This runs for every recipe as a player
-            // joins, so it must not throw.
-            if (!warnedUnwritable) {
-                warnedUnwritable = true;
-                LibConstants.LOG.warn("Could not read an ingredient's tags for the manual. Logged once.", e);
-            }
-            return List.of();
-        }
+        Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).result().ifPresent(json -> collectTags(json, out));
         return List.copyOf(out);
     }
 

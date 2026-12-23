@@ -3,6 +3,7 @@ package com.grim3212.assorted.lib.gametest;
 import com.grim3212.assorted.lib.manual.ManualIngredientTags;
 import com.grim3212.assorted.lib.manual.ManualSlot;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +12,10 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.ItemLike;
 
 import java.lang.reflect.Method;
@@ -68,7 +72,17 @@ final class ManualTagSyncTests {
     private static void tagsSurviveAnIngredientThatCannotBeWritten(GameTestHelper helper) {
         Ingredient unwritable = unwritable();
         helper.assertTrue(ManualSlot.of(unwritable).tags().isEmpty(), "an ingredient that cannot be written named tags");
+
+        // The server's table skips that recipe and still reads the rest.
+        Map<List<ResourceLocation>, List<TagKey<Item>>> table = ManualIngredientTags.table(List.of(
+                recipe("unwritable", unwritable), recipe("planks", Ingredient.of(ItemTags.PLANKS))));
+        helper.assertTrue(table.values().contains(List.of(ItemTags.PLANKS)), "the recipe beside an unwritable one lost its tags: " + table);
         helper.succeed();
+    }
+
+    private static RecipeHolder<?> recipe(String name, Ingredient ingredient) {
+        return new RecipeHolder<>(ResourceLocation.fromNamespaceAndPath("assortedlib_test", name),
+                new ShapelessRecipe("", CraftingBookCategory.MISC, new ItemStack(Items.STICK), NonNullList.of(Ingredient.EMPTY, ingredient)));
     }
 
     /** An ingredient its codec throws on. By reflection, as only NeoForge opens the value type. */
