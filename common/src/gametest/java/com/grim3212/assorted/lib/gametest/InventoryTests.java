@@ -1,9 +1,12 @@
 package com.grim3212.assorted.lib.gametest;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.grim3212.assorted.lib.core.inventory.IItemStorageHandler;
 import com.grim3212.assorted.lib.core.inventory.impl.ItemStackStorageHandler;
 import com.grim3212.assorted.lib.core.inventory.locking.LockSlot;
 import com.grim3212.assorted.lib.core.inventory.slot.SlotStorageHandler;
+import com.grim3212.assorted.lib.core.storage.ShulkerSlotStorageHandler;
 import com.grim3212.assorted.lib.platform.Services;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -12,7 +15,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -30,6 +39,7 @@ final class InventoryTests {
         out.accept("storage_handler_insert_extract", InventoryTests::storageHandlerInsertExtract);
         out.accept("block_entity_handler_from_level", InventoryTests::blockEntityHandlerFromLevel);
         out.accept("storage_slots_share_one_container", InventoryTests::storageSlotsShareOneContainer);
+        out.accept("inventory_essentials_sorts_storage_slots", InventoryTests::inventoryEssentialsSortsStorageSlots);
     }
 
     /**
@@ -139,6 +149,38 @@ final class InventoryTests {
         helper.assertTrue(first.mayPlace(ItemStack.EMPTY), "a storage slot refused to be emptied");
         helper.assertTrue(lock.mayPlace(ItemStack.EMPTY), "a lock slot refused to be emptied");
         helper.assertFalse(lock.mayPlace(new ItemStack(Items.STICK)), "a lock slot took a stick");
+
+        helper.succeed();
+    }
+
+    /**
+     * Inventory Essentials only sorts slots whose class is exactly vanilla's, or one a mod names in
+     * {@code inventoryessentials/extensions/*.json}. It matches by class name, so a renamed or moved
+     * slot class would quietly stop being sorted.
+     */
+    private static void inventoryEssentialsSortsStorageSlots(GameTestHelper helper) {
+        String path = "inventoryessentials/extensions/assortedlib.json";
+        Set<String> named = new HashSet<>();
+        try (InputStream in = SlotStorageHandler.class.getClassLoader().getResourceAsStream(path)) {
+            helper.assertTrue(in != null, path + " is not in the mod");
+            JsonElement root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            for (JsonElement entry : root.getAsJsonObject().getAsJsonObject("sorting").getAsJsonArray("sortableSlots")) {
+                named.add(entry.getAsJsonObject().get("slotClass").getAsString());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("could not read " + path, e);
+        }
+
+        helper.assertTrue(named.contains(SlotStorageHandler.class.getName()), "storage slots are not named as sortable");
+        helper.assertTrue(named.contains(ShulkerSlotStorageHandler.class.getName()), "shulker storage slots are not named as sortable");
+        helper.assertFalse(named.contains(LockSlot.class.getName()), "lock slots are named as sortable");
+        for (String name : named) {
+            try {
+                helper.assertTrue(Slot.class.isAssignableFrom(Class.forName(name)), name + " is not a slot");
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(name + " is named as sortable but does not exist", e);
+            }
+        }
 
         helper.succeed();
     }
