@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.6
+
+- Fixed Inventory Essentials not sorting storage menus, like the Assorted Chests ones. It only sorts
+  slot classes it knows, so the library now names its storage slots for it
+
 ## 5.0.5
 
 - Fixed the game not starting on Fabric beside a mod that also changes how slippery the ground is
