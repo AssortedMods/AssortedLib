@@ -1,5 +1,10 @@
 # Changelog
 
+## 21.1.0.4
+
+- Fixed Inventory Essentials not sorting storage menus, like the Assorted Chests ones. It only sorts
+  slot classes it knows, so the library now names its storage slots for it
+
 ## 21.1.0.3
 
 - Fixed players being kicked on joining when another mod's ingredient cannot be read, as seen with Forgified

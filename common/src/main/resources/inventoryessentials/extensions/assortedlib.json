@@ -1,0 +1,12 @@
+{
+  "sorting": {
+    "sortableSlots": [
+      {
+        "slotClass": "com.grim3212.assorted.lib.core.inventory.slot.SlotStorageHandler"
+      },
+      {
+        "slotClass": "com.grim3212.assorted.lib.core.storage.ShulkerSlotStorageHandler"
+      }
+    ]
+  }
+}
