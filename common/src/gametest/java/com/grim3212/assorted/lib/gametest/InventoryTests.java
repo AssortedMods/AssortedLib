@@ -7,12 +7,17 @@ import com.grim3212.assorted.lib.core.inventory.impl.ItemStackStorageHandler;
 import com.grim3212.assorted.lib.core.inventory.locking.LockSlot;
 import com.grim3212.assorted.lib.core.inventory.slot.SlotStorageHandler;
 import com.grim3212.assorted.lib.core.storage.ShulkerSlotStorageHandler;
+import com.grim3212.assorted.lib.core.storage.StorageContainer;
 import com.grim3212.assorted.lib.platform.Services;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import java.io.IOException;
@@ -40,6 +45,7 @@ final class InventoryTests {
         out.accept("block_entity_handler_from_level", InventoryTests::blockEntityHandlerFromLevel);
         out.accept("storage_slots_share_one_container", InventoryTests::storageSlotsShareOneContainer);
         out.accept("inventory_essentials_sorts_storage_slots", InventoryTests::inventoryEssentialsSortsStorageSlots);
+        out.accept("sorting_clicks_swap_storage_slots", InventoryTests::sortingClicksSwapStorageSlots);
     }
 
     /**
@@ -183,5 +189,60 @@ final class InventoryTests {
         }
 
         helper.succeed();
+    }
+
+    /**
+     * A sorting mod such as Inventory Essentials sorts by clicking: it picks a stack up, clicks the
+     * slot it belongs in, and puts what it got back where the first came from. Vanilla only swaps
+     * when the slot says it can hold the whole carried stack, so that answer must not depend on the
+     * different stack the slot holds right now.
+     */
+    private static void sortingClicksSwapStorageSlots(GameTestHelper helper) {
+        IItemStorageHandler handler = new ItemStackStorageHandler(27);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AbstractContainerMenu menu = new StorageContainer(null, 0, player.getInventory(), handler);
+
+        handler.setStackInSlot(3, new ItemStack(Items.COBBLESTONE, 64));
+        handler.setStackInSlot(10, new ItemStack(Items.DIRT, 5));
+        handler.setStackInSlot(20, new ItemStack(Items.DIAMOND_SWORD));
+        handler.setStackInSlot(21, new ItemStack(Items.DIRT, 60));
+
+        Slot dirt = menu.getSlot(10);
+        helper.assertValueEqual(dirt.getMaxStackSize(new ItemStack(Items.COBBLESTONE, 64)), 64,
+                "how much cobblestone a slot holding 5 dirt says it can hold");
+        helper.assertValueEqual(dirt.getMaxStackSize(new ItemStack(Items.DIAMOND_SWORD)), 1,
+                "how many swords a slot holding 5 dirt says it can hold");
+        helper.assertValueEqual(menu.getSlot(21).getMaxStackSize(new ItemStack(Items.DIRT)), 64,
+                "how much dirt a slot holding 60 dirt says it can hold");
+
+        // A move into an empty slot.
+        click(menu, 10, player);
+        click(menu, 0, player);
+        helper.assertTrue(handler.getStackInSlot(10).isEmpty(), "the dirt did not leave its slot");
+        helper.assertValueEqual(handler.getStackInSlot(0).getCount(), 5, "dirt moved into the empty slot");
+
+        // A swap that carries the larger stack onto the smaller.
+        click(menu, 3, player);
+        click(menu, 0, player);
+        click(menu, 3, player);
+        helper.assertTrue(menu.getCarried().isEmpty(), "a stack was left on the cursor after swapping a large stack with a small one");
+        helper.assertTrue(handler.getStackInSlot(0).is(Items.COBBLESTONE), "64 cobblestone did not swap into the slot holding 5 dirt");
+        helper.assertValueEqual(handler.getStackInSlot(0).getCount(), 64, "cobblestone count after the swap");
+        helper.assertTrue(handler.getStackInSlot(3).is(Items.DIRT), "5 dirt did not swap into the slot the cobblestone left");
+        helper.assertValueEqual(handler.getStackInSlot(3).getCount(), 5, "dirt count after the swap");
+
+        // And one that carries the smaller onto the larger.
+        click(menu, 20, player);
+        click(menu, 0, player);
+        click(menu, 20, player);
+        helper.assertTrue(menu.getCarried().isEmpty(), "a stack was left on the cursor after swapping a small stack with a large one");
+        helper.assertTrue(handler.getStackInSlot(0).is(Items.DIAMOND_SWORD), "the sword did not swap into the slot holding cobblestone");
+        helper.assertValueEqual(handler.getStackInSlot(20).getCount(), 64, "cobblestone count in the slot the sword left");
+
+        helper.succeed();
+    }
+
+    private static void click(AbstractContainerMenu menu, int slot, Player player) {
+        menu.clicked(slot, 0, ClickType.PICKUP, player);
     }
 }

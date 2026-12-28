@@ -1,5 +1,10 @@
 # Changelog
 
+## 21.1.0.5
+
+- Fixed a larger stack not swapping with a smaller one of another item in storage menus, like the Assorted
+  Chests ones. Inventory Essentials sorts by swapping, so it merged stacks there but left them out of order
+
 ## 21.1.0.4
 
 - Fixed Inventory Essentials not sorting storage menus, like the Assorted Chests ones. It only sorts
