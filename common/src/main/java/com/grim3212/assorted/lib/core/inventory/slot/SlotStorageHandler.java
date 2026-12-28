@@ -65,6 +65,11 @@ public class SlotStorageHandler extends Slot {
 
         IItemStorageHandler handler = this.getItemHandler();
         ItemStack currentStack = handler.getStackInSlot(getContainerSlot());
+        // Vanilla asks this before swapping the carried stack with a different one in the slot, so
+        // the answer is for the slot once the stack it holds has left: sorting mods swap this way.
+        if (!currentStack.isEmpty() && !ItemStack.isSameItemSameComponents(currentStack, stack)) {
+            return Math.min(this.getMaxStackSize(), maxInput);
+        }
         ItemStack remainder = this.insert(maxAdd, true);
 
         int current = currentStack.getCount();
