@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.2
+
+- Fixed a crash when a map is drawn over an undyed shulker box from Assorted Shulkers or Assorted Locks, as
+  seen with a Villager Brain cartographer filling in a map
+
 ## 4.3.1
 
 - Fixed advancements not saving, or players getting kicked with Invalid player data, when Iris is installed
