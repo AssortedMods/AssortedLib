@@ -76,12 +76,12 @@ public class LockedShulkerBoxBlock extends Block implements EntityBlock, IStorag
 
     @Override
     public MapColor getMapColor(BlockState state, BlockGetter level, BlockPos pos, MapColor defaultColor) {
-        BlockEntity te = level.getBlockEntity(pos);
-        if (te instanceof LockedShulkerBoxBlockEntity shulkerBE) {
+        // An undyed box has no colour, and asking the state instead would come straight back here.
+        if (level.getBlockEntity(pos) instanceof LockedShulkerBoxBlockEntity shulkerBE && shulkerBE.getColor() != null) {
             return shulkerBE.getColor().getMapColor();
         }
 
-        return state.getMapColor(level, pos);
+        return defaultColor;
     }
 
     protected boolean canBeLocked(Level worldIn, BlockPos pos) {
