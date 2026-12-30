@@ -1,5 +1,10 @@
 # Changelog
 
+## 21.1.0.6
+
+- Fixed a crash when a map is drawn over an undyed shulker box from Assorted Shulkers or Assorted Locks, as
+  seen with a Villager Brain cartographer filling in a map
+
 ## 21.1.0.5
 
 - Fixed a larger stack not swapping with a smaller one of another item in storage menus, like the Assorted
